@@ -1,0 +1,61 @@
+@startuml
+!include <C4/C4_Deployment.puml>
+
+title Диаграмма развёртывания: Telegram-бот на Hono (04-bot-hono)
+
+' Дополнительная диаграмма C4: где запускается бот и каким путём идёт
+' сообщение от пользователя до кода и обратно. Описывает инфраструктуру,
+' а не устройство кода.
+'
+' Допущения:
+' - всё, что относится к боту, работает на одном компьютере разработчика:
+'   сервер и агент ngrok; сервера в облаке и Docker нет;
+' - агент ngrok должен проксировать публичный адрес на localhost:3001
+'   (в конфиге ngrok туннель не описан, адрес проброса взят из порта сервера);
+' - инфраструктура Telegram, облако ngrok, WeatherAPI.com и Frankfurter
+'   показаны условно, как чёрный ящик.
+'
+' Порядок объявления узлов влияет на раскладку: инфраструктура Telegram
+' объявлена после внешних API, поэтому устройство пользователя и Telegram
+' встают справа, сервер в центре, WeatherAPI и Frankfurter слева,
+' и путь запроса читается по кругу.
+
+LAYOUT_WITH_LEGEND()
+
+Deployment_Node(userDev, "Устройство пользователя", "Смартфон или компьютер") {
+    Container_Ext(client, "Telegram", "Клиентское приложение")
+}
+
+Deployment_Node(ngrokCloud, "ngrok", "Облако ngrok") {
+    Container_Ext(edge, "Публичный HTTPS-адрес", "amirah-discrete-polly.ngrok-free.dev")
+}
+
+Deployment_Node(pc, "Компьютер разработчика", "Windows 10") {
+    Deployment_Node(node, "Node.js 24", "Процесс node src/index.mjs") {
+        Container(server, "Сервер бота", "Hono 4", "Слушает localhost:3001")
+    }
+    Deployment_Node(agentNode, "ngrok", "Агент туннеля") {
+        Container_Ext(agent, "Туннель", "Публичный адрес -> localhost:3001")
+    }
+}
+
+Deployment_Node(weatherCloud, "WeatherAPI.com") {
+    System_Ext(weather, "WeatherAPI", "API погоды")
+}
+
+Deployment_Node(frankfurterCloud, "Frankfurter") {
+    System_Ext(frankfurter, "Frankfurter", "API курсов валют")
+}
+
+Deployment_Node(tgCloud, "Инфраструктура Telegram") {
+    System_Ext(botApi, "Telegram", "Bot API и доставка вебхуков")
+}
+
+Rel(client, botApi, "Отправляет команды", "HTTPS")
+Rel(botApi, edge, "Доставляет апдейты", "POST /webhook, HTTPS")
+Rel(edge, agent, "Ведёт трафик туннеля")
+Rel(agent, server, "Проксирует запросы", "HTTP")
+Rel(server, botApi, "Регистрирует вебхук, отправляет ответы", "Bot API, HTTPS")
+Rel(server, weather, "Запрашивает погоду", "HTTPS")
+Rel(server, frankfurter, "Запрашивает курс к USD", "HTTPS")
+@enduml

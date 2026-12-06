@@ -1,0 +1,77 @@
+@startuml
+!include <C4/C4_Component.puml>
+
+title Диаграмма компонентов: сервер бота (04-bot-hono)
+
+' Уровень 3 модели C4: внутренности контейнера «Сервер бота».
+' Один компонент — один модуль: имя файла, экспортируемое имя
+' в угловых скобках, ниже — методы или назначение.
+' Между компонентами стрелки повторяют импорты в коде:
+' кто импортирует, тот и вызывает.
+
+LAYOUT_WITH_LEGEND()
+
+System_Ext(telegram, "Telegram", "Bot API: вебхуки, sendMessage, setWebhook.")
+System_Ext(weather, "WeatherAPI.com", "API текущей погоды.")
+System_Ext(frankfurter, "Frankfurter", "API курсов валют.")
+
+Container_Boundary(server, "Сервер бота: Node.js 24, Hono 4") {
+
+    Boundary(presentation, "presentation") {
+        Component(index, "index.mjs", "точка входа", "Запускает serve() на порту 3001.")
+        Component(app, "app.mjs", "app", "Регистрирует вебхук, подключает маршруты, задаёт ответ 404.")
+        Component(routes, "routes.mjs", "telegramRoutes", "POST /webhook: сверяет секрет вебхука.")
+        Component(controller, "telegram-controller.mjs", "telegramController", "processUpdate: превращает апдейт в ответ.")
+    }
+
+    Boundary(utils, "utils") {
+        Component(handler, "handle-commands.mjs", "handleCommands", "run: разбирает текст и выбирает команду.")
+    }
+
+    Boundary(application, "application") {
+        Component(commands, "commands.mjs", "commandService", "start, weather, convert.")
+    }
+
+    Boundary(adapters, "adapters") {
+        Component(tg, "telegram-adapter.mjs", "telegramApi", "sendMessage, setWebhook.")
+        Component(wa, "weather-api-adapter.mjs", "weatherApi", "getCurrentWeather.")
+        Component(fr, "frankfurter-adapter.mjs", "frankfurterApi", "getRate, convertToUsd.")
+    }
+
+    Component(token, "token.mjs", "конфигурация", "Секреты: TELEGRAM_TOKEN, WEATHER_API_KEY, WEBHOOK_SECRET.")
+}
+
+' Входящий запрос
+Rel(telegram, routes, "Присылает апдейты", "POST /webhook, HTTPS")
+
+' presentation
+Rel(index, app, "Запускает", "serve(app.fetch)")
+Rel(app, routes, "Подключает маршруты")
+Rel(routes, controller, "Передаёт апдейт", "processUpdate")
+
+' presentation -> utils -> application -> adapters
+Rel(controller, handler, "Разбирает текст", "handleCommands.run")
+Rel(handler, commands, "Вызывает команду")
+Rel(commands, wa, "Погода", "getCurrentWeather")
+Rel(commands, fr, "Курс к USD", "convertToUsd")
+
+' presentation -> adapters напрямую
+Rel(controller, tg, "Отправляет ответ", "sendMessage")
+Rel(app, tg, "Регистрирует вебхук при старте", "setWebhook")
+
+' adapters -> внешние системы
+Rel(wa, weather, "Вызывает API", "HTTPS / JSON")
+Rel(fr, frankfurter, "Вызывает API", "HTTPS / JSON")
+Rel_U(tg, telegram, "Вызывает Bot API", "HTTPS / JSON")
+
+' конфигурация
+Rel(routes, token, "Читает WEBHOOK_SECRET")
+Rel(tg, token, "Читает TELEGRAM_TOKEN, WEBHOOK_SECRET")
+Rel(wa, token, "Читает WEATHER_API_KEY")
+
+' Подсказки раскладки: Telegram справа сверху, token.mjs внизу по центру.
+' Rel_U — стрелка снизу вверх, Lay_R и Lay_L — невидимые связи
+' «правее» и «левее» для элементов одного ряда.
+Lay_R(index, telegram)
+Lay_L(weather, token)
+@enduml

@@ -1,0 +1,26 @@
+@startuml
+!include <C4/C4_Context.puml>
+
+title Диаграмма контекста: Telegram-бот на Hono (04-bot-hono)
+
+' Уровень 1 модели C4: бот как единая система, его пользователь
+' и внешние системы, от которых он зависит.
+' Туннель ngrok здесь не показан: это способ развёртывания,
+' он раскрыт в container.puml и deployment.puml.
+
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Пользователь", "Пишет боту команды в Telegram.")
+
+System(bot, "Telegram-бот на Hono", "Отвечает на команды: приветствие, погода в городе, перевод валюты в доллары.")
+
+System_Ext(telegram, "Telegram", "Мессенджер и Bot API: передаёт боту сообщения, принимает ответы.")
+System_Ext(weather, "WeatherAPI.com", "Текущая погода по названию города.")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют.")
+
+Rel(user, telegram, "Пишет команды")
+Rel(telegram, bot, "Присылает сообщения", "вебхук, HTTPS")
+Rel(bot, telegram, "Регистрирует вебхук, отправляет ответы", "Bot API, HTTPS")
+Rel(bot, weather, "Запрашивает погоду", "HTTPS / JSON")
+Rel(bot, frankfurter, "Запрашивает курс к USD", "HTTPS / JSON")
+@enduml

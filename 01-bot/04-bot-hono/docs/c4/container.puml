@@ -1,0 +1,30 @@
+@startuml
+!include <C4/C4_Container.puml>
+
+title Диаграмма контейнеров: Telegram-бот на Hono (04-bot-hono)
+
+' Уровень 2 модели C4. Контейнер — отдельно запускаемая единица,
+' у бота она одна: процесс Node.js.
+' Слои presentation, utils, application и adapters — не контейнеры,
+' а группы компонентов внутри этого процесса, см. component.puml.
+
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Пользователь", "Пишет боту команды в Telegram.")
+
+Container_Boundary(bot, "Telegram-бот на Hono (04-bot-hono)") {
+    Container(server, "Сервер бота", "Node.js 24, Hono 4", "Принимает апдейты на POST /webhook, проверяет секрет, выполняет команды и отправляет ответы. Базы данных нет, состояние не хранит.")
+}
+
+System_Ext(telegram, "Telegram", "Мессенджер и Bot API.")
+Container_Ext(ngrok, "ngrok agent", "Туннель", "Публичный HTTPS-адрес, проксирует запросы на localhost:3001. В код бота не входит, запускается отдельным процессом.")
+System_Ext(weather, "WeatherAPI.com", "Текущая погода по названию города.")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют.")
+
+Rel(user, telegram, "Пишет команды")
+Rel(telegram, ngrok, "Присылает сообщения", "POST /webhook, HTTPS")
+Rel(ngrok, server, "Проксирует запросы", "HTTP, localhost:3001")
+Rel(server, telegram, "Регистрирует вебхук, отправляет ответы", "Bot API, HTTPS / JSON")
+Rel(server, weather, "Запрашивает погоду", "HTTPS / JSON")
+Rel(server, frankfurter, "Запрашивает курс к USD", "HTTPS / JSON")
+@enduml
