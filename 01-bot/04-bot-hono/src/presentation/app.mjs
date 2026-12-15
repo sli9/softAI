@@ -2,9 +2,28 @@ import { Hono } from 'hono';
 import { telegramRoutes } from './routes.mjs';
 import { telegramApi } from '../adapters/telegram-adapter.mjs';
 
-const WEBHOOK_URL = 'https://amirah-discrete-polly.ngrok-free.dev/webhook';
+// Адрес туннеля приходит из .env в папке бота; файл не обязателен, если WEBHOOK_URL задан в окружении
+try {
+  process.loadEnvFile();
+} catch (err) {
+  if (err.code !== 'ENOENT') throw err;
+}
 
-await telegramApi.setWebhook(WEBHOOK_URL);
+const WEBHOOK_URL = process.env.WEBHOOK_URL?.trim();
+
+// Без адреса вебхук не зарегистрировать: бот запускался бы, но сообщений не получал бы
+if (!WEBHOOK_URL) {
+  console.error('WEBHOOK_URL не задан. Укажите в .env адрес туннеля ngrok, например: WEBHOOK_URL=https://<адрес>.ngrok-free.dev/webhook');
+  process.exit(1);
+}
+
+try {
+  await telegramApi.setWebhook(WEBHOOK_URL);
+} catch (err) {
+  console.error(`Не удалось зарегистрировать вебхук ${WEBHOOK_URL}:`, err.message);
+  console.error('Проверьте, что туннель запущен, а адрес заканчивается на /webhook');
+  process.exit(1);
+}
 console.log('Webhook установлен:', WEBHOOK_URL);
 
 const app = new Hono();

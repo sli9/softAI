@@ -38,7 +38,7 @@ Container_Boundary(server, "Сервер бота: Node.js 24, Hono 4") {
         Component(fr, "frankfurter-adapter.mjs", "frankfurterApi", "getRate, convertToUsd.")
     }
 
-    Component(token, "token.mjs", "конфигурация", "Секреты: TELEGRAM_TOKEN, WEATHER_API_KEY, WEBHOOK_SECRET.")
+    Component(token, "token.mjs", "конфигурация", "Секреты: TELEGRAM_TOKEN, WEATHER_API_KEY, WEBHOOK_SECRET. Адрес туннеля: WEBHOOK_URL из .env.")
 }
 
 ' Входящий запрос

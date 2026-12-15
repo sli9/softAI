@@ -1,37 +1,40 @@
 import { WEATHER_API_KEY } from '../../../token.mjs';
 
-const UNAVAILABLE_TEXT = 'Сервис погоды временно недоступен. Попробуйте позже.';
+// Ошибка сервиса: текст — для лога, код SERVICE_UNAVAILABLE — для контроллера
+function unavailable(message, cause) {
+  return Object.assign(new Error(message, { cause }), { code: 'SERVICE_UNAVAILABLE' });
+}
 
 // Адаптер к WeatherAPI.com
 export const weatherApi = {
   async getCurrentWeather(city) {
     if (!WEATHER_API_KEY) {
-      throw new Error('WEATHER_API_KEY не задан — вставьте ключ в token.mjs');
+      throw unavailable('WEATHER_API_KEY не задан в token.mjs');
     }
 
     const url = `https://api.weatherapi.com/v1/current.json?key=${WEATHER_API_KEY}&q=${encodeURIComponent(city)}&lang=ru`;
 
-    // Нет сети или тело не JSON: наружу уходит понятное сообщение, исходная ошибка — в cause
-    let data;
+    let res;
+    let data = null;
     try {
-      const res = await fetch(url);
+      res = await fetch(url);
       data = await res.json();
     } catch (err) {
-      throw new Error(UNAVAILABLE_TEXT, { cause: err });
+      throw unavailable('Нет ответа WeatherAPI или ответ не JSON', err);
     }
 
-    if (data?.error) {
-      // 1006 — город не найден, остальные коды (ключ, квота, сбой) — недоступность сервиса
-      throw new Error(
-        data.error.code === 1006
-          ? `Город «${city}» не найден. Проверьте название.`
-          : `${UNAVAILABLE_TEXT} (${data.error.message})`,
-      );
+    // 1006 — город не найден, остальные коды (ключ, квота, сбой) — недоступность сервиса
+    if (data?.error?.code === 1006) {
+      throw Object.assign(new Error(`WeatherAPI: город не найден (${city})`), { code: 'CITY_NOT_FOUND', city });
+    }
+
+    if (!res.ok) {
+      throw unavailable(`WeatherAPI: HTTP ${res.status} (${data?.error?.message ?? 'без описания'})`);
     }
 
     const { location, current } = data ?? {};
     if (!location?.name || !location.country || !current?.condition || typeof current.temp_c !== 'number') {
-      throw new Error(UNAVAILABLE_TEXT);
+      throw unavailable('WeatherAPI: неожиданный формат ответа');
     }
 
     return {

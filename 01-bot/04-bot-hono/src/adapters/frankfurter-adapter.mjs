@@ -1,6 +1,9 @@
 // Адаптер к Frankfurter v2 (бесплатный API курсов валют, ключ не нужен)
 
-const UNAVAILABLE_TEXT = 'Сервис курсов валют временно недоступен. Попробуйте позже.';
+// Ошибка сервиса: текст — для лога, код SERVICE_UNAVAILABLE — для контроллера
+function unavailable(message, cause) {
+  return Object.assign(new Error(message, { cause }), { code: 'SERVICE_UNAVAILABLE' });
+}
 
 export const frankfurterApi = {
   // Курс одной валютной пары; опционально date (YYYY-MM-DD) и providers (например "ECB")
@@ -11,27 +14,26 @@ export const frankfurterApi = {
 
     const url = `https://api.frankfurter.dev/v2/rate/${encodeURIComponent(base)}/${encodeURIComponent(quote)}?${params}`;
 
-    // Нет сети или тело не JSON: наружу уходит понятное сообщение, исходная ошибка — в cause
     let res;
     let data = null;
     try {
       res = await fetch(url);
       data = await res.json();
     } catch (err) {
-      throw new Error(UNAVAILABLE_TEXT, { cause: err });
+      throw unavailable('Нет ответа Frankfurter или ответ не JSON', err);
+    }
+
+    const message = typeof data?.message === 'string' ? data.message : '';
+    if (message.startsWith('invalid currency')) {
+      throw Object.assign(new Error(`Frankfurter: ${message}`), { code: 'UNSUPPORTED_CURRENCY', currency: base });
     }
 
     if (!res.ok) {
-      const message = typeof data?.message === 'string' ? data.message : '';
-      throw new Error(
-        message.startsWith('invalid currency')
-          ? `Валюта «${base}» не поддерживается. Пример: convert 100 EUR`
-          : `${UNAVAILABLE_TEXT} (${message || res.status})`,
-      );
+      throw unavailable(`Frankfurter: HTTP ${res.status} (${message || 'без описания'})`);
     }
 
     if (typeof data?.rate !== 'number') {
-      throw new Error(UNAVAILABLE_TEXT);
+      throw unavailable('Frankfurter: неожиданный формат ответа');
     }
 
     return {
