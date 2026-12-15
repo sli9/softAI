@@ -49,10 +49,10 @@ Folder names for roles: kebab-case, lowercase, in English (e.g., `client/`, `man
 
 ### Output Structure
 
-Диаграммы кладутся рядом с C4-диаграммами проекта: в подпапку `use-cases/` внутри `docs/c4/` папки актуального этапа (сейчас `01-bot/04-bot-hono`), а не в корень репозитория.
+Use case'ы лежат в `docs/use-cases/` папки актуального этапа (сейчас `01-bot/04-bot-hono`) — рядом с `docs/c4/`, в котором лежат актуальные проверенные C4-диаграммы. Не в корень репозитория и не внутрь `docs/c4/`.
 
 ```
-01-bot/04-bot-hono/docs/c4/use-cases/
+01-bot/04-bot-hono/docs/use-cases/
 ├── <role-1>/
 │   ├── uc-<scenario>.puml
 │   └── uc-<scenario>.puml
@@ -197,7 +197,7 @@ end note
 
 After writing the `.puml` files, render each one to PNG to confirm the PlantUML syntax is valid — a file that fails to render is broken no matter how correct the source looks.
 
-1. Render every generated `.puml` to PNG, e.g. `plantuml -tpng <папка этапа>/docs/c4/use-cases/**/*.puml` (or per-file `plantuml -tpng <file>.puml`). If PlantUML is not installed locally, fall back to any available renderer (Docker image `plantuml/plantuml`, the PlantUML server, etc.).
+1. Render every generated `.puml` to PNG, e.g. `plantuml -tpng <папка этапа>/docs/use-cases/**/*.puml` (or per-file `plantuml -tpng <file>.puml`). If PlantUML is not installed locally, fall back to any available renderer (Docker image `plantuml/plantuml`, the PlantUML server, etc.).
 2. If a render fails, read the error, fix the `.puml` source, and re-render until every file succeeds.
 3. **Delete the generated PNG files once rendering succeeds** — they are only a syntax check, not an artifact of this skill. Leave only the `.puml` sources.
 
