@@ -35,13 +35,17 @@ rectangle "Telegram\n\nМессенджер и Bot API." as telegram <<external>
 rectangle "cloudflared\n[Туннель]\n\nПубличный HTTPS-адрес туннеля\n(trycloudflare.com — значение PUBLIC_URL),\nпроксирует запросы на localhost:3001.\nВ код бота не входит, запускается\nотдельным процессом." as tunnel <<external>>
 rectangle "WeatherAPI.com\n\nТекущая погода по названию города." as weather <<external>>
 rectangle "Frankfurter\n\nКурсы валют." as frankfurter <<external>>
+rectangle "JokeAPI\n\nСлучайные шутки, при желании\nиз выбранной категории." as jokes <<external>>
+rectangle "Dog CEO\n\nСлучайное фото собаки." as dogApi <<external>>
 
 user -right-> telegram : пишет команды
 telegram -down-> tunnel : присылает сообщения\n(POST /webhook, HTTPS)
 tunnel -down-> server : проксирует запросы\n(HTTP, localhost:3001)
 server -up-> telegram : регистрирует вебхук,\nотправляет ответы\n(Bot API, HTTPS / JSON)
 server -left-> weather : запрашивает погоду\n(HTTPS / JSON)
-server -left-> frankfurter : запрашивает курс к USD\n(HTTPS / JSON)
+server -left-> frankfurter : запрашивает курс валют\n(HTTPS / JSON)
+server -left-> jokes : запрашивает шутку\n(HTTPS / JSON)
+server -left-> dogApi : запрашивает фото собаки\n(HTTPS / JSON)
 
 legend right
   |= цвет |= элемент |

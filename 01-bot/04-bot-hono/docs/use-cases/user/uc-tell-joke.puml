@@ -1,0 +1,34 @@
+@startuml UC_TellJoke
+title Сценарий — Случайная шутка (/joke)
+
+actor "Пользователь" as user
+participant "Бот" as bot
+
+== Запрос шутки ==
+
+user -> bot : Отправляет "/joke" или "/joke programming"
+activate bot
+
+alt Категория найдена, у сервиса есть безопасная шутка
+    bot --> user : "😄 What do you call a pile of kittens?\n\nA meowntain." — шутка из двух частей:\nзавязка, пустая строка, развязка
+else Категория найдена, шутка из одной части
+    bot --> user : "😄 .NET developers are picky when it comes to food." — текст шутки целиком
+else Лишние слова после категории
+    bot --> user : "🤔 Не понял запрос." + "Формат: /joke или /joke <категория>\nНапример: /joke programming"
+else Категория неизвестна или в ней нет безопасных шуток
+    bot --> user : "❌ Не нашёл шуток в категории «foo»." + "Формат: /joke или /joke <категория>\nНапример: /joke programming"
+else Сервис шуток недоступен или ответил ошибкой
+    bot --> user : "⚠️ Сервис шуток сейчас недоступен, попробуй позже."
+end
+
+deactivate bot
+
+note over user, bot
+    Категория — одно слово, регистр не важен
+    (programming = Programming). Без категории
+    шутка берётся из любой темы. Шутки запрашиваются
+    в безопасном режиме (safe-mode) и приходят
+    как есть, на английском, без перевода.
+end note
+
+@enduml
