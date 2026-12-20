@@ -18,6 +18,8 @@
 - `/start` — приветствие и список команд;
 - `/weather <город>` — текущая погода из WeatherAPI.com;
 - `/convert <сумма> <из> <в>` — пересчёт между валютами по курсу Frankfurter;
+- `/joke [категория]` — случайная шутка из JokeAPI (safe mode, приходит на английском);
+- `/dog` — случайное фото собаки из Dog CEO картинкой.
 
 ![Диалог с ботом: /start, /weather и /convert](01-bot/04-bot-hono/docs/img/bot-dialog.png)
 

@@ -30,4 +30,19 @@ export const telegramApiClient = {
     }
     return data.result;
   },
+
+  // Картинка по ссылке: Telegram скачивает её сам и присылает в чат
+  async sendPhoto(chatId, photo) {
+    const res = await fetch(`${API_URL}/sendPhoto`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, photo }),
+    });
+    const data = await res.json();
+
+    if (!data.ok) {
+      throw new Error(`Telegram API error: ${data.description}`);
+    }
+    return data.result;
+  },
 };
