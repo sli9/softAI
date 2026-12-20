@@ -1,61 +1,72 @@
-@startuml
-!include <C4/C4_Deployment.puml>
-
-title Диаграмма развёртывания: Telegram-бот на Hono (04-bot-hono)
-
-' Дополнительная диаграмма C4: где запускается бот и каким путём идёт
-' сообщение от пользователя до кода и обратно. Описывает инфраструктуру,
-' а не устройство кода.
+@startuml c4_4_deployment
+' C4, дополнительный уровень — развёртывание: Telegram-бот на Hono (04-bot-hono)
+' Чистый PlantUML без внешних библиотек — работает на старых версиях.
+' Описывает инфраструктуру, а не устройство кода.
 '
 ' Допущения:
 ' - всё, что относится к боту, работает на одном компьютере разработчика:
 '   сервер и агент ngrok; сервера в облаке и Docker нет;
-' - агент ngrok должен проксировать публичный адрес на localhost:3001
-'   (в конфиге ngrok туннель не описан, адрес проброса взят из порта сервера);
+' - агент ngrok должен проксировать публичный адрес на localhost:3001;
 ' - инфраструктура Telegram, облако ngrok, WeatherAPI.com и Frankfurter
 '   показаны условно, как чёрный ящик.
-'
-' Порядок объявления узлов влияет на раскладку: инфраструктура Telegram
-' объявлена после внешних API, поэтому устройство пользователя и Telegram
-' встают справа, сервер в центре, WeatherAPI и Frankfurter слева,
-' и путь запроса читается по кругу.
 
-LAYOUT_WITH_LEGEND()
+title C4 — развёртывание: Telegram-бот на Hono (04-bot-hono)
 
-Deployment_Node(userDev, "Устройство пользователя", "Смартфон или компьютер") {
-    Container_Ext(client, "Telegram", "Клиентское приложение")
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 10
+skinparam rectangle {
+  BackgroundColor<<node>> #F8F8F8
+  BorderColor<<node>> #8A8A8A
+  FontColor<<node>> #000000
+  BackgroundColor<<container>> #438DD5
+  FontColor<<container>> #FFFFFF
+  BackgroundColor<<external>> #8A8A8A
+  FontColor<<external>> #FFFFFF
+}
+skinparam ArrowColor #444444
+
+rectangle "Устройство пользователя\n[Смартфон или компьютер]" <<node>> {
+  rectangle "Telegram\n[Клиентское приложение]" as client <<external>>
 }
 
-Deployment_Node(ngrokCloud, "ngrok", "Облако ngrok") {
-    Container_Ext(edge, "Публичный HTTPS-адрес", "amirah-discrete-polly.ngrok-free.dev")
+rectangle "ngrok\n[Облако ngrok]" <<node>> {
+  rectangle "Публичный HTTPS-адрес\n[amirah-discrete-polly.ngrok-free.dev]" as edge <<external>>
 }
 
-Deployment_Node(pc, "Компьютер разработчика", "Windows 10") {
-    Deployment_Node(node, "Node.js 24", "Процесс node src/index.mjs") {
-        Container(server, "Сервер бота", "Hono 4", "Слушает localhost:3001")
-    }
-    Deployment_Node(agentNode, "ngrok", "Агент туннеля") {
-        Container_Ext(agent, "Туннель", "Публичный адрес -> localhost:3001")
-    }
+rectangle "Компьютер разработчика\n[Windows 10]" <<node>> {
+  rectangle "Node.js 24\n[Процесс node src/index.mjs]" <<node>> {
+    rectangle "Сервер бота\n[Hono 4]\n\nСлушает localhost:3001" as server <<container>>
+  }
+  rectangle "ngrok\n[Агент туннеля]" <<node>> {
+    rectangle "Туннель\n[Публичный адрес -> localhost:3001]" as agent <<external>>
+  }
 }
 
-Deployment_Node(weatherCloud, "WeatherAPI.com") {
-    System_Ext(weather, "WeatherAPI", "API погоды")
+rectangle "WeatherAPI.com" <<node>> {
+  rectangle "WeatherAPI\n[API погоды]" as weather <<external>>
 }
 
-Deployment_Node(frankfurterCloud, "Frankfurter") {
-    System_Ext(frankfurter, "Frankfurter", "API курсов валют")
+rectangle "Frankfurter" <<node>> {
+  rectangle "Frankfurter\n[API курсов валют]" as frankfurter <<external>>
 }
 
-Deployment_Node(tgCloud, "Инфраструктура Telegram") {
-    System_Ext(botApi, "Telegram", "Bot API и доставка вебхуков")
+rectangle "Инфраструктура Telegram" <<node>> {
+  rectangle "Telegram\n[Bot API и доставка вебхуков]" as botApi <<external>>
 }
 
-Rel(client, botApi, "Отправляет команды", "HTTPS")
-Rel(botApi, edge, "Доставляет апдейты", "POST /webhook, HTTPS")
-Rel(edge, agent, "Ведёт трафик туннеля")
-Rel(agent, server, "Проксирует запросы", "HTTP")
-Rel(server, botApi, "Регистрирует вебхук, отправляет ответы", "Bot API, HTTPS")
-Rel(server, weather, "Запрашивает погоду", "HTTPS")
-Rel(server, frankfurter, "Запрашивает курс к USD", "HTTPS")
+client -down-> botApi : отправляет команды\n(HTTPS)
+botApi -right-> edge : доставляет апдейты\n(POST /webhook, HTTPS)
+edge -down-> agent : ведёт трафик туннеля
+agent -down-> server : проксирует запросы\n(HTTP)
+server -up-> botApi : регистрирует вебхук,\nотправляет ответы\n(Bot API, HTTPS)
+server -left-> weather : запрашивает погоду\n(HTTPS)
+server -left-> frankfurter : запрашивает курс к USD\n(HTTPS)
+
+legend right
+  |= цвет |= элемент |
+  |<#F8F8F8>  deployment node |
+  |<#438DD5>  container |
+  |<#8A8A8A>  external system |
+endlegend
 @enduml

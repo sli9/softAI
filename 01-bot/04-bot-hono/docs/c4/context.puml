@@ -1,26 +1,43 @@
-@startuml
-!include <C4/C4_Context.puml>
-
-title Диаграмма контекста: Telegram-бот на Hono (04-bot-hono)
-
-' Уровень 1 модели C4: бот как единая система, его пользователь
-' и внешние системы, от которых он зависит.
+@startuml c4_1_context
+' C4, уровень 1 — контекст системы: Telegram-бот на Hono (04-bot-hono)
+' Чистый PlantUML без внешних библиотек — работает на старых версиях.
 ' Туннель ngrok здесь не показан: это способ развёртывания,
 ' он раскрыт в container.puml и deployment.puml.
 
-LAYOUT_WITH_LEGEND()
+title C4 — уровень 1: контекст Telegram-бота на Hono (04-bot-hono)
 
-Person(user, "Пользователь", "Пишет боту команды в Telegram.")
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 10
+skinparam rectangle {
+  BackgroundColor<<person>> #08427B
+  FontColor<<person>> #FFFFFF
+  FontStyle<<person>> bold
+  BackgroundColor<<system>> #1168BD
+  FontColor<<system>> #FFFFFF
+  BackgroundColor<<external>> #8A8A8A
+  FontColor<<external>> #FFFFFF
+}
+skinparam ArrowColor #444444
 
-System(bot, "Telegram-бот на Hono", "Отвечает на команды: приветствие, погода в городе, перевод валюты в доллары.")
+rectangle "Пользователь\n\nПишет боту команды в Telegram." as user <<person>>
 
-System_Ext(telegram, "Telegram", "Мессенджер и Bot API: передаёт боту сообщения, принимает ответы.")
-System_Ext(weather, "WeatherAPI.com", "Текущая погода по названию города.")
-System_Ext(frankfurter, "Frankfurter", "Курсы валют.")
+rectangle "Telegram-бот на Hono\n\nОтвечает на команды: приветствие,\nпогода в городе, перевод валюты в доллары." as bot <<system>>
 
-Rel(user, telegram, "Пишет команды")
-Rel(telegram, bot, "Присылает сообщения", "вебхук, HTTPS")
-Rel(bot, telegram, "Регистрирует вебхук, отправляет ответы", "Bot API, HTTPS")
-Rel(bot, weather, "Запрашивает погоду", "HTTPS / JSON")
-Rel(bot, frankfurter, "Запрашивает курс к USD", "HTTPS / JSON")
+rectangle "Telegram\n\nМессенджер и Bot API: передаёт боту\nсообщения, принимает ответы." as telegram <<external>>
+rectangle "WeatherAPI.com\n\nТекущая погода по названию города." as weather <<external>>
+rectangle "Frankfurter\n\nКурсы валют." as frankfurter <<external>>
+
+user -right-> telegram : пишет команды
+telegram -down-> bot : присылает сообщения\n(вебхук, HTTPS)
+bot -up-> telegram : регистрирует вебхук,\nотправляет ответы\n(Bot API, HTTPS)
+bot -left-> weather : запрашивает погоду\n(HTTPS / JSON)
+bot -left-> frankfurter : запрашивает курс к USD\n(HTTPS / JSON)
+
+legend right
+  |= цвет |= элемент |
+  |<#08427B>  person |
+  |<#1168BD>  software system |
+  |<#8A8A8A>  external system |
+endlegend
 @enduml
