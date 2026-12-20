@@ -1,0 +1,24 @@
+# Render Blueprint: инфраструктура бота как код.
+# Создание: Render → New → Blueprint → выбрать репозиторий softAI и ветку
+# с этим файлом. Переменные с sync: false Render попросит вписать при создании.
+# Не секреты платформы: PORT Render передаёт сам, ngrok на платформе не нужен.
+
+services:
+  - type: web
+    name: softAI-Blueprint
+    runtime: node
+    plan: free
+    rootDir: 01-bot/04-bot-hono
+    buildCommand: npm install --frozen-lockfile
+    startCommand: node --env-file=/etc/secrets/.env src/index.mjs
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false
+      - key: PUBLIC_URL
+        sync: false

@@ -100,10 +100,17 @@ adapters      → config.mjs
 - Запрос на неизвестный путь получает `404` с JSON `{"error": "Not found"}`.
 - ngrok должен проксировать публичный адрес на порт сервера (сейчас `3001`).
 
+## Деплой на Render
+
+- Инфраструктура как код: `render.yaml` в корне репозитория (Blueprint). Создание: Render → New → Blueprint → выбрать репозиторий и ветку с коммитами; переменные с `sync: false` Render попросит вписать при создании.
+- Сервис: тип web, Root Directory `01-bot/04-bot-hono`, build `npm install`, start `npm start`. Порт платформа передаёт в `PORT` — сервер слушает `config.port` (локально fallback 3001).
+- Секреты (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`, `WEATHER_API_KEY`, `PUBLIC_URL`) задают в настройках сервиса, не в репозитории: на сервере нет `.env` и `.env.local`, флаги запуска `--env-file-if-exists` это переживают, а нехватку ловит `validateConfig()`.
+- `PUBLIC_URL` — домен сервиса `https://<имя>.onrender.com`; можно не задавать — конфиг подхватит платформенный `RENDER_EXTERNAL_URL`. ngrok на платформе не нужен: вместо туннеля сервис сам получает публичный домен.
+
 ## Конфигурация и секреты
 
 - Секреты лежат в `.env` папки бота: `TELEGRAM_TOKEN`, `WEBHOOK_SECRET`, `WEATHER_API_KEY`. Файл внесён в `.gitignore`; образец — `.env.example`.
-- Адрес туннеля — не секрет, но меняется при каждом запуске ngrok, поэтому он в личном файле разработчика `.env.local` (тоже в `.gitignore`): `PUBLIC_URL=https://<адрес>.ngrok-free.dev`. Запуск туннеля — `npm run tunnel` (то же самое через `pnpm tunnel`), выданный URL копируют в `PUBLIC_URL`.
+- Адрес туннеля — не секрет, но меняется при каждом запуске ngrok, поэтому он в личном файле разработчика `.env.local` (тоже в `.gitignore`): `PUBLIC_URL=https://<адрес>.ngrok-free.dev`. Запуск туннеля — `npm run tunnel` (то же самое через `pnpm tunnel`), выданный URL копируют в `PUBLIC_URL`. На Render домен подставляет сама платформа через `RENDER_EXTERNAL_URL` (см. «Деплой на Render»).
 - Код читает значения из объекта `config` (`src/config.mjs`), не из `process.env`: в месте использования видно, откуда значение (`config.weatherApiKey`). Свойства в camelCase.
 - `validateConfig()` падает на старте, если не хватает обязательной переменной: проверяет значения самого `config`, новое свойство попадает под проверку само.
 - Значения секретов не попадают в код, документы, логи и ответы.
