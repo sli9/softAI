@@ -1,0 +1,58 @@
+@startuml 03-component-joke
+' C4, уровень 3 — сценарий шутки (04-bot-hono).
+' Скелет сервера и общий набор модулей — 03-component.puml;
+' общие для всех сценариев компоненты (роутер, telegram-api-client,
+' config.mjs) свёрнуты в заметку внизу.
+
+title C4 — уровень 3: сценарий шутки (joke)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 10
+skinparam rectangle {
+  BackgroundColor<<component>> #438DD5
+  FontColor<<component>> #FFFFFF
+  BackgroundColor<<external>> #8A8A8A
+  FontColor<<external>> #FFFFFF
+  BackgroundColor<<boundary>> #FFFFFF
+  BorderColor<<boundary>> #08427B
+  FontColor<<boundary>> #08427B
+  FontStyle<<boundary>> bold
+}
+skinparam ArrowColor #444444
+
+rectangle "JokeAPI\n[API шуток]" as jokesApi <<external>>
+
+rectangle "presentation" <<boundary>> {
+  rectangle "joke-presenter.mjs\n[jokePresenter]\n\njoke, invalidRequest,\nunknownCategory, serviceUnavailable:\nтексты ответов." as jokePresenter <<component>>
+}
+
+rectangle "application" <<boundary>> as appLayer {
+  rectangle "joke-use-case.mjs\n[jokeUseCase]\n\nexecute: шутка, отправка ответа." as jokeUseCase <<component>>
+}
+
+rectangle "adapters" <<boundary>> {
+  rectangle "jokes-api-client.mjs\n[jokesApiClient]\n\ngetJoke." as jokesClient <<component>>
+}
+
+' Формулировки: временное исключение — сценарий импортирует своего presenter'а,
+' стрелка идёт вверх из application в presentation
+jokeUseCase -up-> jokePresenter : формулировка\n(joke и др.)
+
+jokeUseCase -down-> jokesClient : шутка\n(getJoke)
+jokesClient -down-> jokesApi : вызывает API\n(HTTPS / JSON)
+
+note bottom of appLayer
+  Общие компоненты (скелет — 03-component.puml):
+  • роутер telegram-webhook-router.mjs разбирает команду
+    /joke [категория] и вызывает сценарий;
+  • ответ уходит через telegram-api-client.mjs (sendMessage) в Telegram;
+  • конфигурация — config.mjs.
+end note
+
+legend right
+  |= цвет |= элемент |
+  |<#438DD5>  component |
+  |<#8A8A8A>  external system |
+end legend
+@enduml
