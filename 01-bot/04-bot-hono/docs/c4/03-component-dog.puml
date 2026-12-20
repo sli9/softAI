@@ -1,0 +1,59 @@
+@startuml 03-component-dog
+' C4, уровень 3 — сценарий фото собаки (04-bot-hono).
+' Скелет сервера и общий набор модулей — 03-component.puml;
+' общие для всех сценариев компоненты (роутер, telegram-api-client,
+' config.mjs) свёрнуты в заметку внизу.
+
+title C4 — уровень 3: сценарий фото собаки (dog)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 10
+skinparam rectangle {
+  BackgroundColor<<component>> #438DD5
+  FontColor<<component>> #FFFFFF
+  BackgroundColor<<external>> #8A8A8A
+  FontColor<<external>> #FFFFFF
+  BackgroundColor<<boundary>> #FFFFFF
+  BorderColor<<boundary>> #08427B
+  FontColor<<boundary>> #08427B
+  FontStyle<<boundary>> bold
+}
+skinparam ArrowColor #444444
+
+rectangle "Dog CEO\n[API фото собак]" as dogApi <<external>>
+
+rectangle "presentation" <<boundary>> {
+  rectangle "dog-presenter.mjs\n[dogPresenter]\n\nserviceUnavailable, sendFailed:\nтексты ответов." as dogPresenter <<component>>
+}
+
+rectangle "application" <<boundary>> as appLayer {
+  rectangle "dog-use-case.mjs\n[dogUseCase]\n\nexecute: фото, отправка картинки." as dogUseCase <<component>>
+}
+
+rectangle "adapters" <<boundary>> {
+  rectangle "dog-api-client.mjs\n[dogApiClient]\n\ngetRandomPhoto." as dogClient <<component>>
+}
+
+' Формулировки: временное исключение — сценарий импортирует своего presenter'а,
+' стрелка идёт вверх из application в presentation
+dogUseCase -up-> dogPresenter : формулировка\n(serviceUnavailable и др.)
+
+dogUseCase -down-> dogClient : фото\n(getRandomPhoto)
+dogClient -down-> dogApi : вызывает API\n(HTTPS / JSON)
+
+note bottom of appLayer
+  Общие компоненты (скелет — 03-component.puml):
+  • роутер telegram-webhook-router.mjs разбирает команду
+    /dog и вызывает сценарий;
+  • фото уходит через telegram-api-client.mjs
+    (sendPhoto по ссылке) в Telegram;
+  • конфигурация — config.mjs.
+end note
+
+legend right
+  |= цвет |= элемент |
+  |<#438DD5>  component |
+  |<#8A8A8A>  external system |
+end legend
+@enduml

@@ -1,17 +1,18 @@
 import { telegramApiClient } from '../adapters/telegram-api-client.mjs';
 import { startGreetingPresenter } from '../presentation/start-greeting-presenter.mjs';
 
-const COMMANDS = [
-  { signature: 'start', description: 'приветствие и подсказка по командам' },
-  { signature: 'weather <город>', description: 'погода в указанном городе (например: weather Москва)' },
-  { signature: 'convert <сумма> <из> <в>', description: 'пересчёт между валютами (например: convert 100 USD EUR)' },
+const EXAMPLES = [
+  '/convert 100 USD EUR',
+  '/weather Минск',
+  '/joke programming',
+  '/dog',
 ];
 
-// Приветствие: бот представляется и перечисляет, что умеет.
+// Приветствие: бот представляется, перечисляет умения и показывает примеры.
 // Временное исключение зависимостей: сценарий импортирует своего presenter'а из presentation/
 export const startGreetingUseCase = {
-  // chatId — куда ответить
-  async execute({ chatId }) {
-    await telegramApiClient.sendMessage(chatId, startGreetingPresenter.greeting({ commands: COMMANDS }));
+  // chatId — куда ответить; firstName — имя из профиля Telegram, может отсутствовать
+  async execute({ chatId, firstName }) {
+    await telegramApiClient.sendMessage(chatId, startGreetingPresenter.greeting({ firstName, examples: EXAMPLES }));
   },
 };
