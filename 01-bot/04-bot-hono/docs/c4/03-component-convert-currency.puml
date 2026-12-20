@@ -2,7 +2,7 @@
 ' C4, уровень 3 — сценарий конвертации валют (04-bot-hono).
 ' Скелет сервера и общий набор модулей — 03-component.puml;
 ' общие для всех сценариев компоненты (роутер, telegram-api-client,
-' token.mjs) свёрнуты в заметку внизу.
+' config.mjs) свёрнуты в заметку внизу.
 
 title C4 — уровень 3: сценарий конвертации валют (convert)
 
@@ -47,7 +47,7 @@ note bottom of appLayer
   • роутер telegram-webhook-router.mjs разбирает команду
     convert и вызывает сценарий;
   • ответ уходит через telegram-api-client.mjs (sendMessage) в Telegram;
-  • конфигурация — token.mjs.
+  • конфигурация — config.mjs.
 end note
 
 legend right

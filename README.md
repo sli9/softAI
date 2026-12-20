@@ -25,15 +25,15 @@
 
 Нужны Node.js (проверено на 24) и ngrok.
 
-1. Создать `01-bot/token.mjs` с секретами — файл в `.gitignore`, в репозитории его нет:
+1. Скопировать `.env.example` в `.env` в папке бота и вписать секреты — `.env` и `.env.local` в `.gitignore`, в репозитории их нет:
 
-   ```js
-   export const TELEGRAM_TOKEN = '<токен бота от @BotFather>';
-   export const WEATHER_API_KEY = '<ключ WeatherAPI.com>';
-   export const WEBHOOK_SECRET = '<1–256 символов: буквы, цифры, _ и -';
+   ```text
+   TELEGRAM_TOKEN=<токен бота от @BotFather>
+   WEBHOOK_SECRET=<1–256 символов: буквы, цифры, _ и ->
+   WEATHER_API_KEY=<ключ WeatherAPI.com>
    ```
 
-2. Запустить туннель ngrok на порт `3001`. Скопировать `.env.example` в `.env` в папке бота и указать в `WEBHOOK_URL` публичный адрес туннеля (он меняется при каждом запуске ngrok).
+2. Запустить туннель: `npm run tunnel` (или `pnpm tunnel`). Скопировать выданный URL в `.env.local` в папке бота: `PUBLIC_URL=https://<адрес>.ngrok-free.dev` — без `/webhook`, путь добавит код при регистрации вебхука. Адрес меняется при каждом запуске ngrok.
 3. Запустить сервер:
 
    ```

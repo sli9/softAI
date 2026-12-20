@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { WEBHOOK_SECRET } from '../../../token.mjs';
+import { config } from '../config.mjs';
 import { startGreetingUseCase } from '../application/start-greeting-use-case.mjs';
 import { getWeatherUseCase } from '../application/get-weather-use-case.mjs';
 import { convertCurrencyUseCase } from '../application/convert-currency-use-case.mjs';
@@ -32,7 +32,7 @@ export const telegramWebhookRouter = new Hono();
 
 telegramWebhookRouter.post('/webhook', async (c) => {
   const secret = c.req.header('X-Telegram-Bot-Api-Secret-Token');
-  if (secret !== WEBHOOK_SECRET) {
+  if (secret !== config.webhookSecret) {
     console.warn('Отклонён запрос с неверным секретом вебхука');
     return c.json({ error: 'Forbidden' }, 403);
   }

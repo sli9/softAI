@@ -1,27 +1,26 @@
 import { Hono } from 'hono';
+import { config, validateConfig } from '../config.mjs';
 import { telegramWebhookRouter } from './telegram-webhook-router.mjs';
 import { telegramApiClient } from '../adapters/telegram-api-client.mjs';
 
-// Адрес туннеля приходит из .env в папке бота; файл не обязателен, если WEBHOOK_URL задан в окружении
+// Конфигурация приходит из .env и .env.local — их подключают флаги --env-file
+// в команде запуска. Без обязательных переменных падаем сразу, а не при первом запросе
 try {
-  process.loadEnvFile();
+  validateConfig();
 } catch (err) {
-  if (err.code !== 'ENOENT') throw err;
-}
-
-const WEBHOOK_URL = process.env.WEBHOOK_URL?.trim();
-
-// Без адреса вебхук не зарегистрировать: бот запускался бы, но сообщений не получал бы
-if (!WEBHOOK_URL) {
-  console.error('WEBHOOK_URL не задан. Укажите в .env адрес туннеля ngrok, например: WEBHOOK_URL=https://<адрес>.ngrok-free.dev/webhook');
+  console.error(err.message);
+  console.error('Заполните .env (образец — .env.example) и .env.local: PUBLIC_URL туннеля');
   process.exit(1);
 }
+
+// PUBLIC_URL — адрес туннеля без пути; вебхук всегда на /webhook
+const WEBHOOK_URL = `${config.publicUrl.replace(/\/+$/, '')}/webhook`;
 
 try {
   await telegramApiClient.setWebhook(WEBHOOK_URL);
 } catch (err) {
   console.error(`Не удалось зарегистрировать вебхук ${WEBHOOK_URL}:`, err.message);
-  console.error('Проверьте, что туннель запущен, а адрес заканчивается на /webhook');
+  console.error('Проверьте, что туннель запущен (npm run tunnel), и что PUBLIC_URL в .env.local актуален');
   process.exit(1);
 }
 console.log('Webhook установлен:', WEBHOOK_URL);

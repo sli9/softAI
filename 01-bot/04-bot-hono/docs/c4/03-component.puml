@@ -82,8 +82,8 @@ note bottom of presenters
 end note
 
 note bottom of adaptersLayer
-  Конфигурация — token.mjs: TELEGRAM_TOKEN,
-  WEATHER_API_KEY, WEBHOOK_SECRET, WEBHOOK_URL из .env.
+  Конфигурация — src/config.mjs: значения из .env и .env.local
+  (TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY, PUBLIC_URL).
   Читают: роутер, telegram-api-client, weather-api-client.
 end note
 

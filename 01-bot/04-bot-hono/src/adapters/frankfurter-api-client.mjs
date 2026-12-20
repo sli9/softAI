@@ -1,6 +1,6 @@
 // Адаптер к Frankfurter v2 (бесплатный API курсов валют, ключ не нужен)
 
-// Ошибка сервиса: текст — для лога, код SERVICE_UNAVAILABLE — для роутера
+// Ошибка сервиса: текст — для лога, код SERVICE_UNAVAILABLE — для сценария
 function unavailable(message, cause) {
   return Object.assign(new Error(message, { cause }), { code: 'SERVICE_UNAVAILABLE' });
 }
