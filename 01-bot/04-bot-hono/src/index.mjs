@@ -1,8 +1,8 @@
 import { serve } from '@hono/node-server';
-import app from './presentation/app.mjs';
+import { httpApp } from './presentation/http-app.mjs';
 
 const PORT = 3001;
 
-serve({ fetch: app.fetch, port: PORT }, (info) => {
+serve({ fetch: httpApp.fetch, port: PORT }, (info) => {
   console.log(`Сервер запущен: http://localhost:${info.port}`);
 });

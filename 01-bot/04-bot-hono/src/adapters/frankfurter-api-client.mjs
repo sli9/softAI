@@ -1,12 +1,13 @@
 // Адаптер к Frankfurter v2 (бесплатный API курсов валют, ключ не нужен)
 
-// Ошибка сервиса: текст — для лога, код SERVICE_UNAVAILABLE — для контроллера
+// Ошибка сервиса: текст — для лога, код SERVICE_UNAVAILABLE — для роутера
 function unavailable(message, cause) {
   return Object.assign(new Error(message, { cause }), { code: 'SERVICE_UNAVAILABLE' });
 }
 
-export const frankfurterApi = {
-  // Курс одной валютной пары; опционально date (YYYY-MM-DD) и providers (например "ECB")
+export const frankfurterApiClient = {
+  // Курс одной валютной пары; опционально date (YYYY-MM-DD) и providers (например "ECB").
+  // Сумму эндпоинт не принимает: пересчёт делает сценарий convert-currency-use-case.mjs
   async getRate(base, quote, { date, providers } = {}) {
     const params = new URLSearchParams();
     if (date) params.set('date', date);
@@ -24,8 +25,10 @@ export const frankfurterApi = {
     }
 
     const message = typeof data?.message === 'string' ? data.message : '';
+    // Сервис сам называет отвергнутый код: "invalid currency: XXX" — это может быть и base, и quote
     if (message.startsWith('invalid currency')) {
-      throw Object.assign(new Error(`Frankfurter: ${message}`), { code: 'UNSUPPORTED_CURRENCY', currency: base });
+      const rejected = message.startsWith('invalid currency:') ? message.slice('invalid currency:'.length).trim() : undefined;
+      throw Object.assign(new Error(`Frankfurter: ${message}`), { code: 'UNSUPPORTED_CURRENCY', currency: rejected });
     }
 
     if (!res.ok) {
@@ -41,20 +44,6 @@ export const frankfurterApi = {
       base: data.base,
       quote: data.quote,
       rate: data.rate,
-    };
-  },
-
-  // Перевод суммы из валюты в доллары США: берём курс и умножаем сами,
-  // т.к. эндпоинт /v2/rate параметр amount не поддерживает
-  async convertToUsd(amount, currency, { date, providers } = {}) {
-    const r = await this.getRate(currency, 'USD', { date, providers });
-
-    return {
-      amount,
-      currency: r.base,
-      usd: +(amount * r.rate).toFixed(4),
-      rate: r.rate,
-      date: r.date,
     };
   },
 };

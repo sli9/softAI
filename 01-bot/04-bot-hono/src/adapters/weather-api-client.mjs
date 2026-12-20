@@ -1,12 +1,12 @@
 import { WEATHER_API_KEY } from '../../../token.mjs';
 
-// Ошибка сервиса: текст — для лога, код SERVICE_UNAVAILABLE — для контроллера
+// Ошибка сервиса: текст — для лога, код SERVICE_UNAVAILABLE — для роутера
 function unavailable(message, cause) {
   return Object.assign(new Error(message, { cause }), { code: 'SERVICE_UNAVAILABLE' });
 }
 
 // Адаптер к WeatherAPI.com
-export const weatherApi = {
+export const weatherApiClient = {
   async getCurrentWeather(city) {
     if (!WEATHER_API_KEY) {
       throw unavailable('WEATHER_API_KEY не задан в token.mjs');

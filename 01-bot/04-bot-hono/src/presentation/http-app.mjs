@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
-import { telegramRoutes } from './routes.mjs';
-import { telegramApi } from '../adapters/telegram-adapter.mjs';
+import { telegramWebhookRouter } from './telegram-webhook-router.mjs';
+import { telegramApiClient } from '../adapters/telegram-api-client.mjs';
 
 // Адрес туннеля приходит из .env в папке бота; файл не обязателен, если WEBHOOK_URL задан в окружении
 try {
@@ -18,7 +18,7 @@ if (!WEBHOOK_URL) {
 }
 
 try {
-  await telegramApi.setWebhook(WEBHOOK_URL);
+  await telegramApiClient.setWebhook(WEBHOOK_URL);
 } catch (err) {
   console.error(`Не удалось зарегистрировать вебхук ${WEBHOOK_URL}:`, err.message);
   console.error('Проверьте, что туннель запущен, а адрес заканчивается на /webhook');
@@ -28,8 +28,8 @@ console.log('Webhook установлен:', WEBHOOK_URL);
 
 const app = new Hono();
 
-app.route('/', telegramRoutes);
+app.route('/', telegramWebhookRouter);
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 
-export default app;
+export const httpApp = app;

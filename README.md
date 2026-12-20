@@ -9,7 +9,7 @@
 | `01-simpliest-bot` | один запрос `getUpdates` |
 | `02-bot-with-svhedular` | опрос Telegram каждые 3 секунды через `setInterval` |
 | `03-bot-echo` | эхо-бот: повторяет сообщение и добавляет «ха-ха» |
-| `04-bot-hono` | бот на Hono: вебхук, слои presentation → utils → application → adapters |
+| `04-bot-hono` | бот на Hono: вебхук, слои presentation → application → adapters, по одному сценарию и презентеру на команду |
 
 ## Бот на Hono (`01-bot/04-bot-hono`)
 
@@ -17,7 +17,7 @@
 
 - `/start` — приветствие и список команд;
 - `/weather <город>` — текущая погода из WeatherAPI.com;
-- `/convert <сумма> <валюта>` — перевод в доллары США по курсу Frankfurter.
+- `/convert <сумма> <из> <в>` — пересчёт между валютами по курсу Frankfurter;
 
 ![Диалог с ботом: /start, /weather и /convert](01-bot/04-bot-hono/docs/img/bot-dialog.png)
 

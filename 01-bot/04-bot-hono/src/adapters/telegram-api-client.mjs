@@ -2,7 +2,7 @@ import { TELEGRAM_TOKEN, WEBHOOK_SECRET } from '../../../token.mjs';
 
 const API_URL = `https://api.telegram.org/bot${TELEGRAM_TOKEN}`;
 
-export const telegramApi = {
+export const telegramApiClient = {
   async sendMessage(chatId, text) {
     const res = await fetch(`${API_URL}/sendMessage`, {
       method: 'POST',
