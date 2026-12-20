@@ -1,0 +1,24 @@
+@startuml UC_UnknownCommandHelp
+title Сценарий — Подсказка команд на непонятное сообщение
+
+actor "Пользователь" as user
+participant "Бот" as bot
+
+== Непонятное сообщение ==
+
+user -> bot : Пишет «привет», неизвестную команду "/foo" или отправляет стикер
+activate bot
+bot --> user : "Рад буду помочь, выбери команду:\n/start — приветствие\n/convert <сумма> <из валюты> <в валюту> — конвертация,\nнапример /convert 100 USD EUR\n/weather <город> — погода сейчас, например /weather Минск"
+deactivate bot
+
+== Изменение уже отправленного сообщения ==
+
+user -> bot : Редактирует ранее отправленное сообщение
+activate bot
+note right of bot
+    Обновления без нового сообщения бот
+    игнорирует: ответ не приходит
+end note
+deactivate bot
+
+@enduml

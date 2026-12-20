@@ -1,0 +1,52 @@
+@startuml c4_2_container
+' C4, уровень 2 — контейнеры: Telegram-бот на Hono (04-bot-hono)
+' Чистый PlantUML без внешних библиотек — работает на старых версиях.
+' Контейнер — отдельно запускаемая единица; у бота она одна: процесс Node.js.
+' Слои presentation, application и adapters — не контейнеры,
+' а группы компонентов внутри этого процесса, см. 03-component.puml.
+
+title C4 — уровень 2: контейнеры Telegram-бота на Hono (04-bot-hono)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 10
+skinparam rectangle {
+  BackgroundColor<<person>> #08427B
+  FontColor<<person>> #FFFFFF
+  FontStyle<<person>> bold
+  BackgroundColor<<container>> #438DD5
+  FontColor<<container>> #FFFFFF
+  BackgroundColor<<external>> #8A8A8A
+  FontColor<<external>> #FFFFFF
+  BackgroundColor<<boundary>> #FFFFFF
+  BorderColor<<boundary>> #08427B
+  FontColor<<boundary>> #08427B
+  FontStyle<<boundary>> bold
+}
+skinparam ArrowColor #444444
+
+rectangle "Пользователь\n\nПишет боту команды в Telegram." as user <<person>>
+
+rectangle "Telegram-бот на Hono (04-bot-hono)" <<boundary>> {
+  rectangle "Сервер бота\n[Node.js 24, Hono 4]\n\nПринимает апдейты на POST /webhook,\nпроверяет секрет, выполняет команды\nи отправляет ответы. Базы данных нет,\nсостояние не хранит." as server <<container>>
+}
+
+rectangle "Telegram\n\nМессенджер и Bot API." as telegram <<external>>
+rectangle "ngrok agent\n[Туннель]\n\nПубличный HTTPS-адрес, проксирует\nзапросы на localhost:3001.\nВ код бота не входит, запускается\nотдельным процессом." as ngrok <<external>>
+rectangle "WeatherAPI.com\n\nТекущая погода по названию города." as weather <<external>>
+rectangle "Frankfurter\n\nКурсы валют." as frankfurter <<external>>
+
+user -right-> telegram : пишет команды
+telegram -down-> ngrok : присылает сообщения\n(POST /webhook, HTTPS)
+ngrok -down-> server : проксирует запросы\n(HTTP, localhost:3001)
+server -up-> telegram : регистрирует вебхук,\nотправляет ответы\n(Bot API, HTTPS / JSON)
+server -left-> weather : запрашивает погоду\n(HTTPS / JSON)
+server -left-> frankfurter : запрашивает курс к USD\n(HTTPS / JSON)
+
+legend right
+  |= цвет |= элемент |
+  |<#08427B>  person |
+  |<#438DD5>  container |
+  |<#8A8A8A>  external system |
+endlegend
+@enduml

@@ -1,0 +1,95 @@
+@startuml 03-component
+' C4, уровень 3 — обзор компонентов сервера бота (04-bot-hono).
+' Скелет: все модули без деталей сценариев. Детали сценариев — в соседних
+' диаграммах: 03-component-simple-replies.puml, 03-component-get-weather.puml,
+' 03-component-convert-currency.puml.
+' Чистый PlantUML без внешних библиотек — работает на старых версиях.
+
+title C4 — уровень 3: обзор компонентов сервера бота (04-bot-hono)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 10
+skinparam rectangle {
+  BackgroundColor<<component>> #438DD5
+  FontColor<<component>> #FFFFFF
+  BackgroundColor<<external>> #8A8A8A
+  FontColor<<external>> #FFFFFF
+  BackgroundColor<<boundary>> #FFFFFF
+  BorderColor<<boundary>> #08427B
+  FontColor<<boundary>> #08427B
+  FontStyle<<boundary>> bold
+}
+skinparam ArrowColor #444444
+
+rectangle "Telegram\n[Bot API: вебхуки, sendMessage, setWebhook]" as telegram <<external>>
+rectangle "WeatherAPI.com\n[API текущей погоды]" as weather <<external>>
+rectangle "Frankfurter\n[API курсов валют]" as frankfurter <<external>>
+
+rectangle "Сервер бота: Node.js 24, Hono 4" <<boundary>> {
+
+  rectangle "presentation" <<boundary>> as presLayer {
+    rectangle "index.mjs\n[точка входа]" as index <<component>>
+    rectangle "http-app.mjs\n[httpApp]" as httpApp <<component>>
+    rectangle "telegram-webhook-router.mjs\n[telegramWebhookRouter]" as router <<component>>
+    rectangle "presenter'ы\n[формулировки ответов]\n\nstart-greeting, get-weather,\nconvert-currency, unrecognized-message —\nпо одному на сценарий" as presenters <<component>>
+  }
+
+  rectangle "application" <<boundary>> as appLayer {
+    rectangle "start-greeting-use-case.mjs\n[startGreetingUseCase]" as greetingUseCase <<component>>
+    rectangle "get-weather-use-case.mjs\n[getWeatherUseCase]" as weatherUseCase <<component>>
+    rectangle "convert-currency-use-case.mjs\n[convertCurrencyUseCase]" as convertUseCase <<component>>
+    rectangle "unrecognized-message-use-case.mjs\n[unrecognizedMessageUseCase]" as unrecognizedUseCase <<component>>
+  }
+
+  rectangle "adapters" <<boundary>> as adaptersLayer {
+    rectangle "telegram-api-client.mjs\n[telegramApiClient]" as telegramClient <<component>>
+    rectangle "weather-api-client.mjs\n[weatherApiClient]" as weatherClient <<component>>
+    rectangle "frankfurter-api-client.mjs\n[frankfurterApiClient]" as frankfurterClient <<component>>
+  }
+}
+
+index -down-> httpApp : запускает\n(serve(httpApp.fetch))
+httpApp -down-> router : подключает маршруты
+telegram -down-> router : присылает апдейты\n(POST /webhook, HTTPS)
+router -down-> greetingUseCase : start
+router -down-> weatherUseCase : weather
+router -down-> convertUseCase : convert
+router -down-> unrecognizedUseCase : другое
+
+' Ответы сценариев уходят через telegram-api-client — одна стрелка от слоя,
+' формулировки у своих presenter'ов и детали — в сценарных диаграммах
+appLayer -down-> telegramClient : отправляют ответы\n(sendMessage)
+weatherUseCase -down-> weatherClient : погода\n(getCurrentWeather)
+convertUseCase -down-> frankfurterClient : курс\n(getRate)
+httpApp -down-> telegramClient : регистрирует вебхук\nпри старте\n(setWebhook)
+
+weatherClient -down-> weather : вызывает API\n(HTTPS / JSON)
+frankfurterClient -down-> frankfurter : вызывает API\n(HTTPS / JSON)
+telegramClient -right-> telegram : вызывает Bot API\n(HTTPS / JSON)
+
+' Порядок элементов в рядах: невидимые связи слева направо
+greetingUseCase -[hidden]right- weatherUseCase
+weatherUseCase -[hidden]right- convertUseCase
+convertUseCase -[hidden]right- unrecognizedUseCase
+telegramClient -[hidden]right- weatherClient
+weatherClient -[hidden]right- frankfurterClient
+
+note bottom of presenters
+  Сценарий берёт формулировку ответа у своего presenter'а —
+  временное исключение application → presentation
+  (стрелки на сценарных диаграммах).
+end note
+
+note bottom of adaptersLayer
+  Конфигурация — src/config.mjs: значения из .env и .env.local
+  (TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY, PUBLIC_URL).
+  Читают: роутер, telegram-api-client, weather-api-client.
+end note
+
+legend right
+  |= цвет |= элемент |
+  |<#438DD5>  component |
+  |<#8A8A8A>  external system |
+endlegend
+@enduml

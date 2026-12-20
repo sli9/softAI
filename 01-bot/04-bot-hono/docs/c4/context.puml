@@ -1,0 +1,43 @@
+@startuml c4_1_context
+' C4, уровень 1 — контекст системы: Telegram-бот на Hono (04-bot-hono)
+' Чистый PlantUML без внешних библиотек — работает на старых версиях.
+' Туннель ngrok здесь не показан: это способ развёртывания,
+' он раскрыт в container.puml и deployment.puml.
+
+title C4 — уровень 1: контекст Telegram-бота на Hono (04-bot-hono)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 10
+skinparam rectangle {
+  BackgroundColor<<person>> #08427B
+  FontColor<<person>> #FFFFFF
+  FontStyle<<person>> bold
+  BackgroundColor<<system>> #1168BD
+  FontColor<<system>> #FFFFFF
+  BackgroundColor<<external>> #8A8A8A
+  FontColor<<external>> #FFFFFF
+}
+skinparam ArrowColor #444444
+
+rectangle "Пользователь\n\nПишет боту команды в Telegram." as user <<person>>
+
+rectangle "Telegram-бот на Hono\n\nОтвечает на команды: приветствие,\nпогода в городе, перевод валюты в доллары." as bot <<system>>
+
+rectangle "Telegram\n\nМессенджер и Bot API: передаёт боту\nсообщения, принимает ответы." as telegram <<external>>
+rectangle "WeatherAPI.com\n\nТекущая погода по названию города." as weather <<external>>
+rectangle "Frankfurter\n\nКурсы валют." as frankfurter <<external>>
+
+user -right-> telegram : пишет команды
+telegram -down-> bot : присылает сообщения\n(вебхук, HTTPS)
+bot -up-> telegram : регистрирует вебхук,\nотправляет ответы\n(Bot API, HTTPS)
+bot -left-> weather : запрашивает погоду\n(HTTPS / JSON)
+bot -left-> frankfurter : запрашивает курс к USD\n(HTTPS / JSON)
+
+legend right
+  |= цвет |= элемент |
+  |<#08427B>  person |
+  |<#1168BD>  software system |
+  |<#8A8A8A>  external system |
+endlegend
+@enduml

@@ -1,0 +1,12 @@
+{
+  "name": "04-bot-hono",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/index.mjs",
+    "tunnel": "ngrok http 3001"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.0",
+    "hono": "^4.6.0"
+  }
+}
