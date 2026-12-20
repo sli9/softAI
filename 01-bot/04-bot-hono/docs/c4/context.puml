@@ -1,8 +1,8 @@
 @startuml c4_1_context
 ' C4, уровень 1 — контекст системы: Telegram-бот на Hono (04-bot-hono)
 ' Чистый PlantUML без внешних библиотек — работает на старых версиях.
-' Туннель ngrok здесь не показан: это способ развёртывания,
-' он раскрыт в container.puml и deployment.puml.
+' Туннель Cloudflare (cloudflared) здесь не показан: это способ развёртывания,
+' он раскрыт в container.puml и деплой-диаграммах 04-deployment-*.puml.
 
 title C4 — уровень 1: контекст Telegram-бота на Hono (04-bot-hono)
 

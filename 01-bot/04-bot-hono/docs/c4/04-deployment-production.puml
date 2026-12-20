@@ -1,0 +1,78 @@
+@startuml 04-deployment-production
+' C4, уровень 4 — деплой продакшна: Render (04-bot-hono).
+' Чистый PlantUML без внешних библиотек — работает на старых версиях.
+' Код приходит из GitHub, туннель не нужен — сервис сам получает
+' публичный домен. Локальная разработка — в 04-deployment-local.puml.
+' Допущения:
+' - сервис создан из Blueprint render.yaml, тип Web Service;
+' - переменные окружения заданы в настройках сервиса
+'   (TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY, PUBLIC_URL);
+' - файлов .env/.env.local на сервере нет;
+' - инфраструктура Telegram показана условно, как чёрный ящик.
+
+title C4 — уровень 4: деплой продакшна — Render (04-bot-hono)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 10
+skinparam rectangle {
+  BackgroundColor<<node>> #F8F8F8
+  BorderColor<<node>> #8A8A8A
+  FontColor<<node>> #000000
+  BackgroundColor<<container>> #438DD5
+  FontColor<<container>> #FFFFFF
+  BackgroundColor<<external>> #8A8A8A
+  FontColor<<external>> #FFFFFF
+}
+skinparam ArrowColor #444444
+
+rectangle "Устройство пользователя\n[Смартфон или компьютер]" <<node>> {
+  rectangle "Telegram\n[Клиентское приложение]" as client <<external>>
+}
+
+rectangle "GitHub\n[Хостинг репозитория]" <<node>> {
+  rectangle "softAI\n[репозиторий, ветка week2]" as repo <<external>>
+}
+
+rectangle "Render\n[Облако PaaS]" <<node>> {
+  rectangle "Web Service softai-bot\n[Blueprint render.yaml]" <<node>> {
+    rectangle "Node.js 24\n[NODE_VERSION=24]" <<node>> {
+      rectangle "Сервер бота\n[Hono 4]\n\nСлушает PORT от платформы.\nВебхук: PUBLIC_URL + /webhook" as server <<container>>
+    }
+  }
+}
+
+rectangle "Инфраструктура Telegram" <<node>> {
+  rectangle "Telegram\n[Bot API и доставка вебхуков]" as botApi <<external>>
+}
+
+rectangle "WeatherAPI.com" <<node>> {
+  rectangle "WeatherAPI\n[API погоды]" as weather <<external>>
+}
+
+rectangle "Frankfurter" <<node>> {
+  rectangle "Frankfurter\n[API курсов валют]" as frankfurter <<external>>
+}
+
+repo -down-> server : исходный код\n(git clone, npm install)
+
+client -down-> botApi : отправляет команды\n(HTTPS)
+botApi -right-> server : доставляет апдейты\n(PUBLIC_URL + /webhook, HTTPS)
+server -up-> botApi : регистрирует вебхук,\nотправляет ответы\n(Bot API, HTTPS)
+server -left-> weather : запрашивает погоду\n(HTTPS)
+server -left-> frankfurter : запрашивает курс к USD\n(HTTPS)
+
+note bottom of server
+  Переменные окружения сервиса задаются
+  в настройках Render: TELEGRAM_TOKEN,
+  WEBHOOK_SECRET, WEATHER_API_KEY, PUBLIC_URL.
+  Файлов .env/.env.local на сервере нет.
+end note
+
+legend right
+  |= цвет |= элемент |
+  |<#F8F8F8>  deployment node |
+  |<#438DD5>  container |
+  |<#8A8A8A>  external system |
+end legend
+@enduml

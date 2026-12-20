@@ -23,7 +23,7 @@
 
 ### Запуск
 
-Нужны Node.js (проверено на 24) и ngrok.
+Нужны Node.js (проверено на 24) и cloudflared (Cloudflare Tunnel).
 
 1. Скопировать `.env.example` в `.env` в папке бота и вписать секреты — `.env` и `.env.local` в `.gitignore`, в репозитории их нет:
 
@@ -33,7 +33,7 @@
    WEATHER_API_KEY=<ключ WeatherAPI.com>
    ```
 
-2. Запустить туннель: `npm run tunnel` (или `pnpm tunnel`). Скопировать выданный URL в `.env.local` в папке бота: `PUBLIC_URL=https://<адрес>.ngrok-free.dev` — без `/webhook`, путь добавит код при регистрации вебхука. Адрес меняется при каждом запуске ngrok.
+2. Запустить туннель: `npm run tunnel` (или `pnpm tunnel`) — cloudflared выдаст адрес вида `https://<случайное>.trycloudflare.com`. Скопировать его в `.env.local` в папке бота: `PUBLIC_URL=https://<адрес>.trycloudflare.com` — без `/webhook`, путь добавит код при регистрации вебхука. Адрес меняется при каждом запуске туннеля.
 3. Запустить сервер:
 
    ```
@@ -46,4 +46,4 @@
 
 ### Деплой на Render
 
-В корне репозитория лежит `render.yaml` (Blueprint): тип сервиса, Root Directory `01-bot/04-bot-hono`, команды сборки и запуска. Render → New → Blueprint → выбрать репозиторий и ветку с этим файлом; секреты вписать по подсказке (`sync: false`). `PUBLIC_URL` — домен сервиса `https://<имя>.onrender.com` (можно не задавать: платформа подставит `RENDER_EXTERNAL_URL`). ngrok при деплое не нужен.
+В корне репозитория лежит `render.yaml` (Blueprint): тип сервиса, Root Directory `01-bot/04-bot-hono`, команды сборки и запуска. Render → New → Blueprint → выбрать репозиторий и ветку с этим файлом; секреты вписать по подсказке (`sync: false`). `PUBLIC_URL` — домен сервиса `https://<имя>.onrender.com` (можно не задавать: платформа подставит `RENDER_EXTERNAL_URL`). Туннель при деплое не нужен.

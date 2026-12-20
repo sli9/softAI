@@ -11,6 +11,10 @@ services:
     rootDir: 01-bot/04-bot-hono
     buildCommand: npm install --frozen-lockfile
     startCommand: node --env-file=/etc/secrets/.env src/index.mjs
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - "*.md"
     envVars:
       - key: NODE_VERSION
         value: 24
