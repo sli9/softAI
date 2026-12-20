@@ -198,8 +198,10 @@ end note
 After writing the `.puml` files, render each one to PNG to confirm the PlantUML syntax is valid — a file that fails to render is broken no matter how correct the source looks.
 
 1. Render every generated `.puml` to PNG, e.g. `plantuml -tpng <папка этапа>/docs/use-cases/**/*.puml` (or per-file `plantuml -tpng <file>.puml`). If PlantUML is not installed locally, fall back to any available renderer (Docker image `plantuml/plantuml`, the PlantUML server, etc.).
-2. If a render fails, read the error, fix the `.puml` source, and re-render until every file succeeds.
-3. **Delete the generated PNG files once rendering succeeds** — they are only a syntax check, not an artifact of this skill. Leave only the `.puml` sources.
+2. Проверять на двух версиях ядра PlantUML: старой (например, jar 1.2021.6) и новой (1.2026.x) — у пользователя рендерер на старом ядре. Поэтому в генерируемых файлах не использовать `!include`, stdlib и функции препроцессора (`%chr` и т.п.): на старом ядре они падают. Стиль, если нужен, — через `skinparam` в самом файле (образец подхода: `D:\arduino\docs\c4-1-context.puml`).
+3. Старым ядрам для кириллицы нужен флаг `-charset UTF-8` (новые читают UTF-8 всегда): «syntax errors» с кириллицей на старом ядре — почти всегда кодировка, не синтаксис.
+4. If a render fails, read the error, fix the `.puml` source, and re-render until every file succeeds.
+5. **Delete the generated PNG files once rendering succeeds** — they are only a syntax check, not an artifact of this skill. Leave only the `.puml` sources.
 
 Never leave `.png` files behind.
 
