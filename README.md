@@ -43,3 +43,7 @@
    ```
 
 Устройство проекта и правила кода — в [AGENTS.md](AGENTS.md). Диаграммы C4 (PlantUML) — в [`01-bot/04-bot-hono/docs/c4/`](01-bot/04-bot-hono/docs/c4).
+
+### Деплой на Render
+
+В корне репозитория лежит `render.yaml` (Blueprint): тип сервиса, Root Directory `01-bot/04-bot-hono`, команды сборки и запуска. Render → New → Blueprint → выбрать репозиторий и ветку с этим файлом; секреты вписать по подсказке (`sync: false`). `PUBLIC_URL` — домен сервиса `https://<имя>.onrender.com` (можно не задавать: платформа подставит `RENDER_EXTERNAL_URL`). ngrok при деплое не нужен.
