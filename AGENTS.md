@@ -91,26 +91,27 @@ adapters      → config.mjs
 ## Вебхук
 
 - Актуальный бот получает апдейты только через вебхук: Telegram присылает каждый апдейт запросом `POST /webhook`.
-- Публичный адрес — туннель ngrok. Адрес меняется при каждом запуске туннеля, поэтому его кладут в личный файл разработчика `.env.local` в переменную `PUBLIC_URL`. Запуск туннеля — `npm run tunnel` (то же самое через `pnpm tunnel`).
+- Публичный адрес — туннель Cloudflare (cloudflared). Адрес меняется при каждом запуске туннеля, поэтому его кладут в личный файл разработчика `.env.local` в переменную `PUBLIC_URL`. Запуск туннеля — `npm run tunnel` (то же самое через `pnpm tunnel`).
 - `.env` (секреты) и `.env.local` подключаются флагами `--env-file=.env --env-file-if-exists=.env.local` в команде `start` (package.json); в коде `process.env` не читают. Путь `/webhook` к адресу добавляет `http-app.mjs`: вебхук = `PUBLIC_URL` + `/webhook`.
 - Вебхук регистрируется при каждом старте, до запуска сервера: `http-app.mjs` сначала вызывает `validateConfig()`, затем `telegramApiClient.setWebhook(WEBHOOK_URL)`. `index.mjs` импортирует `http-app.mjs`, поэтому регистрация выполняется раньше `serve()`. Отдельного скрипта для установки вебхука нет.
 - Без обязательных переменных (валидация перечислит нехватку) или при отказе `setWebhook` процесс печатает подсказку и завершается с кодом 1, без трейса. Запускать сервер в таком состоянии нельзя: он работал бы, но сообщений не получал бы.
 - Вместе с адресом передаётся `secret_token`. Обработчик `/webhook` в роутере сверяет заголовок `X-Telegram-Bot-Api-Secret-Token` с `config.webhookSecret`: при несовпадении отвечает `403` и пишет предупреждение в лог, тело запроса не читает.
 - Апдейты без текстового сообщения, с пустым или нестроковым `text`, без `chat.id` — а также битый JSON — фильтруются: роутер отвечает `200`, и Telegram апдейт не повторяет.
 - Запрос на неизвестный путь получает `404` с JSON `{"error": "Not found"}`.
-- ngrok должен проксировать публичный адрес на порт сервера (сейчас `3001`).
+- `GET /health` отвечает `200` и `{"status": "ok"}` — путь для health check платформы (`healthCheckPath` в `render.yaml`) и ручной проверки живости.
+- cloudflared должен проксировать публичный адрес на порт сервера (сейчас `3001`).
 
 ## Деплой на Render
 
 - Инфраструктура как код: `render.yaml` в корне репозитория (Blueprint). Создание: Render → New → Blueprint → выбрать репозиторий и ветку с коммитами; переменные с `sync: false` Render попросит вписать при создании.
-- Сервис: тип web, Root Directory `01-bot/04-bot-hono`, build `npm install`, start `npm start`. Порт платформа передаёт в `PORT` — сервер слушает `config.port` (локально fallback 3001).
-- Секреты (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`, `WEATHER_API_KEY`, `PUBLIC_URL`) задают в настройках сервиса, не в репозитории: на сервере нет `.env` и `.env.local`, флаги запуска `--env-file-if-exists` это переживают, а нехватку ловит `validateConfig()`.
-- `PUBLIC_URL` — домен сервиса `https://<имя>.onrender.com`; можно не задавать — конфиг подхватит платформенный `RENDER_EXTERNAL_URL`. ngrok на платформе не нужен: вместо туннеля сервис сам получает публичный домен.
+- Сервис: тип web, Root Directory `01-bot/04-bot-hono`, build `npm install`, start `npm start`, health check `/health`. Порт платформа передаёт в `PORT` — сервер слушает `config.port` (локально fallback 3001).
+- Секреты (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`, `WEATHER_API_KEY`) — Secret File `.env` в настройках сервиса: Render монтирует его в `/etc/secrets/.env`, и `startCommand` подключает флагом `--env-file=/etc/secrets/.env`. `PUBLIC_URL` — обычная переменная окружения (или оставьте пустой: конфиг подхватит `RENDER_EXTERNAL_URL`). `.env.local` на сервере нет — локальные флаги `--env-file-if-exists` это переживают, а нехватку обязательных значений ловит `validateConfig()`.
+- `PUBLIC_URL` — домен сервиса `https://<имя>.onrender.com`; можно не задавать — конфиг подхватит платформенный `RENDER_EXTERNAL_URL`. Туннель на платформе не нужен: сервис сам получает публичный домен.
 
 ## Конфигурация и секреты
 
 - Секреты лежат в `.env` папки бота: `TELEGRAM_TOKEN`, `WEBHOOK_SECRET`, `WEATHER_API_KEY`. Файл внесён в `.gitignore`; образец — `.env.example`.
-- Адрес туннеля — не секрет, но меняется при каждом запуске ngrok, поэтому он в личном файле разработчика `.env.local` (тоже в `.gitignore`): `PUBLIC_URL=https://<адрес>.ngrok-free.dev`. Запуск туннеля — `npm run tunnel` (то же самое через `pnpm tunnel`), выданный URL копируют в `PUBLIC_URL`. На Render домен подставляет сама платформа через `RENDER_EXTERNAL_URL` (см. «Деплой на Render»).
+- Адрес туннеля — не секрет, но меняется при каждом запуске cloudflared, поэтому он в личном файле разработчика `.env.local` (тоже в `.gitignore`): `PUBLIC_URL=https://<адрес>.trycloudflare.com`. Запуск туннеля — `npm run tunnel` (то же самое через `pnpm tunnel`), выданный URL копируют в `PUBLIC_URL`. На Render домен подставляет сама платформа через `RENDER_EXTERNAL_URL` (см. «Деплой на Render»).
 - Код читает значения из объекта `config` (`src/config.mjs`), не из `process.env`: в месте использования видно, откуда значение (`config.weatherApiKey`). Свойства в camelCase.
 - `validateConfig()` падает на старте, если не хватает обязательной переменной: проверяет значения самого `config`, новое свойство попадает под проверку само.
 - Значения секретов не попадают в код, документы, логи и ответы.

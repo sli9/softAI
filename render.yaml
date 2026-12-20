@@ -1,7 +1,7 @@
 # Render Blueprint: инфраструктура бота как код.
 # Создание: Render → New → Blueprint → выбрать репозиторий softAI и ветку
 # с этим файлом. Переменные с sync: false Render попросит вписать при создании.
-# Не секреты платформы: PORT Render передаёт сам, ngrok на платформе не нужен.
+# Не секреты платформы: PORT Render передаёт сам, туннель на платформе не нужен.
 
 services:
   - type: web
@@ -11,6 +11,11 @@ services:
     rootDir: 01-bot/04-bot-hono
     buildCommand: npm install --frozen-lockfile
     startCommand: node --env-file=/etc/secrets/.env src/index.mjs
+    healthCheckPath: /health
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - "*.md"
     envVars:
       - key: NODE_VERSION
         value: 24

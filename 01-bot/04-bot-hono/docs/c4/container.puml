@@ -32,13 +32,13 @@ rectangle "Telegram-бот на Hono (04-bot-hono)" <<boundary>> {
 }
 
 rectangle "Telegram\n\nМессенджер и Bot API." as telegram <<external>>
-rectangle "ngrok agent\n[Туннель]\n\nПубличный HTTPS-адрес, проксирует\nзапросы на localhost:3001.\nВ код бота не входит, запускается\nотдельным процессом." as ngrok <<external>>
+rectangle "cloudflared\n[Туннель]\n\nПубличный HTTPS-адрес туннеля\n(trycloudflare.com — значение PUBLIC_URL),\nпроксирует запросы на localhost:3001.\nВ код бота не входит, запускается\nотдельным процессом." as tunnel <<external>>
 rectangle "WeatherAPI.com\n\nТекущая погода по названию города." as weather <<external>>
 rectangle "Frankfurter\n\nКурсы валют." as frankfurter <<external>>
 
 user -right-> telegram : пишет команды
-telegram -down-> ngrok : присылает сообщения\n(POST /webhook, HTTPS)
-ngrok -down-> server : проксирует запросы\n(HTTP, localhost:3001)
+telegram -down-> tunnel : присылает сообщения\n(POST /webhook, HTTPS)
+tunnel -down-> server : проксирует запросы\n(HTTP, localhost:3001)
 server -up-> telegram : регистрирует вебхук,\nотправляет ответы\n(Bot API, HTTPS / JSON)
 server -left-> weather : запрашивает погоду\n(HTTPS / JSON)
 server -left-> frankfurter : запрашивает курс к USD\n(HTTPS / JSON)

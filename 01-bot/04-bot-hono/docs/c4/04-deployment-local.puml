@@ -1,16 +1,16 @@
-@startuml c4_4_deployment
-' C4, дополнительный уровень — развёртывание: Telegram-бот на Hono (04-bot-hono)
+@startuml 04-deployment-local
+' C4, уровень 4 — деплой разработки: Cloudflare Tunnel (04-bot-hono).
 ' Чистый PlantUML без внешних библиотек — работает на старых версиях.
-' Описывает инфраструктуру, а не устройство кода.
-'
+' Продакшн-вариант — в 04-deployment-production.puml.
 ' Допущения:
-' - всё, что относится к боту, работает на одном компьютере разработчика:
-'   сервер и агент ngrok; сервера в облаке и Docker нет;
-' - агент ngrok должен проксировать публичный адрес на localhost:3001;
-' - инфраструктура Telegram, облако ngrok, WeatherAPI.com и Frankfurter
-'   показаны условно, как чёрный ящик.
+' - всё, что относится к боту, работает на компьютере разработчика:
+'   сервер и процесс cloudflared; серверов в облаке и Docker нет;
+' - cloudflared проксирует публичный адрес туннеля на localhost:3001;
+' - адрес туннеля меняется при каждом запуске — его копируют в
+'   PUBLIC_URL (.env.local); инфраструктура Telegram, сеть Cloudflare,
+'   WeatherAPI.com и Frankfurter показаны условно, как чёрные ящики.
 
-title C4 — развёртывание: Telegram-бот на Hono (04-bot-hono)
+title C4 — уровень 4: деплой разработки — Cloudflare Tunnel (04-bot-hono)
 
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -30,17 +30,21 @@ rectangle "Устройство пользователя\n[Смартфон ил
   rectangle "Telegram\n[Клиентское приложение]" as client <<external>>
 }
 
-rectangle "ngrok\n[Облако ngrok]" <<node>> {
-  rectangle "Публичный HTTPS-адрес\n[amirah-discrete-polly.ngrok-free.dev]" as edge <<external>>
+rectangle "Cloudflare\n[Глобальная сеть Cloudflare]" <<node>> {
+  rectangle "Публичный URL туннеля\n[trycloudflare.com, = PUBLIC_URL]" as edge <<external>>
 }
 
 rectangle "Компьютер разработчика\n[Windows 10]" <<node>> {
   rectangle "Node.js 24\n[Процесс node src/index.mjs]" <<node>> {
     rectangle "Сервер бота\n[Hono 4]\n\nСлушает localhost:3001" as server <<container>>
   }
-  rectangle "ngrok\n[Агент туннеля]" <<node>> {
-    rectangle "Туннель\n[Публичный адрес -> localhost:3001]" as agent <<external>>
+  rectangle "cloudflared\n[Процесс cloudflared]" <<node>> {
+    rectangle "Туннель\n[Публичный URL → localhost:3001]" as tunnel <<external>>
   }
+}
+
+rectangle "Инфраструктура Telegram" <<node>> {
+  rectangle "Telegram\n[Bot API и доставка вебхуков]" as botApi <<external>>
 }
 
 rectangle "WeatherAPI.com" <<node>> {
@@ -51,14 +55,10 @@ rectangle "Frankfurter" <<node>> {
   rectangle "Frankfurter\n[API курсов валют]" as frankfurter <<external>>
 }
 
-rectangle "Инфраструктура Telegram" <<node>> {
-  rectangle "Telegram\n[Bot API и доставка вебхуков]" as botApi <<external>>
-}
-
 client -down-> botApi : отправляет команды\n(HTTPS)
-botApi -right-> edge : доставляет апдейты\n(POST /webhook, HTTPS)
-edge -down-> agent : ведёт трафик туннеля
-agent -down-> server : проксирует запросы\n(HTTP)
+botApi -right-> edge : доставляет апдейты\n(PUBLIC_URL + /webhook, HTTPS)
+edge -down-> tunnel : ведёт трафик туннеля\n(HTTPS)
+tunnel -down-> server : проксирует запросы\n(HTTP, localhost:3001)
 server -up-> botApi : регистрирует вебхук,\nотправляет ответы\n(Bot API, HTTPS)
 server -left-> weather : запрашивает погоду\n(HTTPS)
 server -left-> frankfurter : запрашивает курс к USD\n(HTTPS)
@@ -68,5 +68,5 @@ legend right
   |<#F8F8F8>  deployment node |
   |<#438DD5>  container |
   |<#8A8A8A>  external system |
-endlegend
+end legend
 @enduml

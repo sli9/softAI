@@ -29,6 +29,9 @@ const app = new Hono();
 
 app.route('/', telegramWebhookRouter);
 
+// Здоровье сервиса: для health check платформы и ручной проверки живости
+app.get('/health', (c) => c.json({ status: 'ok' }));
+
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 
 export const httpApp = app;
